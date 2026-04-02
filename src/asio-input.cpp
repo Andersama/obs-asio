@@ -530,7 +530,7 @@ public:
 		UNUSED_PARAMETER(data);
 		QMainWindow *main_window = (QMainWindow *)obs_frontend_get_main_window();
 		QMessageBox  mybox(main_window);
-		QString      text = "v.3.2.1\r\n © 2023, license GPL v3\r\n"
+		QString      text = "v.3.3.0\r\n © 2025, license GPL v3\r\n"
 				    "Based on Juce library\r\n\r\n"
 				    "Authors:\r\n"
 				    "Andersama (main author) & pkv\r\n";
@@ -887,6 +887,7 @@ bool obs_module_load(void)
 
 	struct obs_source_info asio_input_capture = {};
 	asio_input_capture.id                     = "asio_input_capture";
+	asio_input_capture.version                = 1;
 	asio_input_capture.type                   = OBS_SOURCE_TYPE_INPUT;
 	asio_input_capture.output_flags           = OBS_SOURCE_AUDIO | OBS_SOURCE_DO_NOT_DUPLICATE;
 	asio_input_capture.create                 = ASIOPlugin::Create;

@@ -47,9 +47,9 @@ function Build {
     $ProductVersion = $BuildSpec.version
 
     $script:DepsVersion = ''
-    $script:QtVersion = '5'
+    $script:QtVersion = '6'
     $script:VisualStudioVersion = ''
-    $script:PlatformSDK = '10.0.18363.657'
+    $script:PlatformSDK = '10.0.22621.0'
 
     Setup-Host
 

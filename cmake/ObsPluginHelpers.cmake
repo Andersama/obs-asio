@@ -51,61 +51,23 @@ if(NOT CMAKE_BUILD_TYPE)
   set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS Release RelWithDebInfo Debug MinSizeRel)
 endif()
 
-# Set default Qt version to AUTO, preferring an available Qt6 with a fallback to Qt5
-if(NOT QT_VERSION)
-  set(QT_VERSION
-      AUTO
-      CACHE STRING "OBS Qt version [AUTO, 6, 5]" FORCE)
-  set_property(CACHE QT_VERSION PROPERTY STRINGS AUTO 6 5)
-endif()
+# OBS 32+ requires Qt6 — no Qt5 fallback
+set(QT_VERSION
+    6
+    CACHE STRING "OBS Qt version [6]" FORCE)
+set_property(CACHE QT_VERSION PROPERTY STRINGS 6)
 
-# Macro to find best possible Qt version for use with the project:
+# Macro to find Qt6 for use with the project:
 #
-# * Use QT_VERSION value as a hint for desired Qt version
-# * If "AUTO" was specified, prefer Qt6 over Qt5
-# * Creates versionless targets of desired component if none had been created by Qt itself (Qt
-#   versions < 5.15)
+# * Creates versionless targets of desired component if none had been created by Qt itself
 #
 macro(find_qt)
   set(multiValueArgs COMPONENTS COMPONENTS_WIN COMPONENTS_MAC COMPONENTS_LINUX)
   cmake_parse_arguments(FIND_QT "" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
-  # Do not use versionless targets in the first step to avoid Qt::Core being clobbered by later
-  # opportunistic find_package runs
-  set(QT_NO_CREATE_VERSIONLESS_TARGETS ON)
-
-  # Loop until _QT_VERSION is set or FATAL_ERROR aborts script execution early
-  while(NOT _QT_VERSION)
-    if(QT_VERSION STREQUAL AUTO AND NOT _QT_TEST_VERSION)
-      set(_QT_TEST_VERSION 6)
-    elseif(NOT QT_VERSION STREQUAL AUTO)
-      set(_QT_TEST_VERSION ${QT_VERSION})
-    endif()
-
-    find_package(
-      Qt${_QT_TEST_VERSION}
-      COMPONENTS Core
-      QUIET)
-
-    if(TARGET Qt${_QT_TEST_VERSION}::Core)
-      set(_QT_VERSION
-          ${_QT_TEST_VERSION}
-          CACHE INTERNAL "")
-      message(STATUS "Qt version found: ${_QT_VERSION}")
-      unset(_QT_TEST_VERSION)
-      break()
-    elseif(QT_VERSION STREQUAL AUTO)
-      if(_QT_TEST_VERSION EQUAL 6)
-        message(WARNING "Qt6 was not found, falling back to Qt5")
-        set(_QT_TEST_VERSION 5)
-        continue()
-      endif()
-    endif()
-    message(FATAL_ERROR "Neither Qt6 nor Qt5 found.")
-  endwhile()
-
-  # Enable versionless targets for the remaining Qt components
-  set(QT_NO_CREATE_VERSIONLESS_TARGETS OFF)
+  set(_QT_VERSION
+      6
+      CACHE INTERNAL "")
 
   set(_QT_COMPONENTS ${FIND_QT_COMPONENTS})
   if(OS_WINDOWS)
@@ -117,9 +79,15 @@ macro(find_qt)
   endif()
 
   find_package(
-    Qt${_QT_VERSION}
+    Qt6
     COMPONENTS ${_QT_COMPONENTS}
     REQUIRED)
+
+  if(NOT TARGET Qt6::Core)
+    message(FATAL_ERROR "Qt6 is required but was not found.")
+  endif()
+
+  message(STATUS "Qt version found: 6")
 
   list(APPEND _QT_COMPONENTS Core)
 
@@ -129,10 +97,10 @@ macro(find_qt)
 
   # Check for versionless targets of each requested component and create if necessary
   foreach(_COMPONENT IN LISTS _QT_COMPONENTS)
-    if(NOT TARGET Qt::${_COMPONENT} AND TARGET Qt${_QT_VERSION}::${_COMPONENT})
+    if(NOT TARGET Qt::${_COMPONENT} AND TARGET Qt6::${_COMPONENT})
       add_library(Qt::${_COMPONENT} INTERFACE IMPORTED)
       set_target_properties(Qt::${_COMPONENT} PROPERTIES INTERFACE_LINK_LIBRARIES
-                                                         Qt${_QT_VERSION}::${_COMPONENT})
+                                                         Qt6::${_COMPONENT})
     endif()
   endforeach()
 endmacro()
@@ -410,13 +378,7 @@ if(OS_MACOS)
               NAMELINK_COMPONENT ${target}_Development)
 
     if(TARGET Qt::Core)
-      # Framework version has changed between Qt5 (uses wrong numerical version) and Qt6 (uses
-      # correct alphabetical version)
-      if(${_QT_VERSION} EQUAL 5)
-        set(_QT_FW_VERSION "${QT_VERSION}")
-      else()
-        set(_QT_FW_VERSION "A")
-      endif()
+      set(_QT_FW_VERSION "A")
 
       # Set up install-time command to fix Qt library references to point into OBS.app bundle
       set(_COMMAND

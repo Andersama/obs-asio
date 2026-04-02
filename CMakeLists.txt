@@ -1,6 +1,6 @@
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.28)
 
-project(obs-asio VERSION 3.2.1)
+project(obs-asio VERSION 3.3.0)
 add_library(obs-asio MODULE)
 
 set(PLUGIN_AUTHOR "Andersama & pkv")
